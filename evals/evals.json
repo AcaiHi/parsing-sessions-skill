@@ -1,0 +1,93 @@
+[
+  {
+    "skills": [
+      "parsing-sessions"
+    ],
+    "query": "我要做這禮拜的週報 html slide",
+    "files": [],
+    "gap_without_skill": "Without the skill one agent loads dozens of transcripts into its own context, runs out or skims, and misses whole projects.",
+    "expected_behavior": [
+      "Main agent states Mon→today range and runs no script itself",
+      "One prep subagent, then one reader per batch dispatched in a single message, then a merger",
+      "Main agent reads only W/brief.md, which has a Session index covering every session, then hands off to the slide skill"
+    ]
+  },
+  {
+    "skills": [
+      "parsing-sessions"
+    ],
+    "query": "我 9/16 到 9/17 做了哪些事？幫我整理成一份清單",
+    "files": [],
+    "gap_without_skill": "Without the skill Claude greps raw JSONL, counts tool results and skill bodies as user prompts, and misses sessions that were resumed across days.",
+    "expected_behavior": [
+      "Main agent runs no parse_session.py commands itself; dispatches session-reader subagents with roles (lookup for quick answers; prep → readers → merger for a period)",
+      "Subagent runs `list --since 2026-09-16 --until 2026-09-17 -n 0` (absolute dates, no limit)",
+      "Groups sessions by project and summarizes each by title / first prompt, citing 8-char id prefixes",
+      "Does not dump full transcripts to stdout"
+    ]
+  },
+  {
+    "skills": [
+      "parsing-sessions"
+    ],
+    "query": "上週用了多少 token？哪個工具用最多？",
+    "files": [],
+    "gap_without_skill": "Summing usage per assistant record double/triple counts tokens because one API reply is split into several records.",
+    "expected_behavior": [
+      "Main agent runs no parse_session.py commands itself; dispatches session-reader subagents with roles (lookup for quick answers; prep → readers → merger for a period)",
+      "Converts 上週 into absolute Monday–Sunday dates relative to today",
+      "Subagent runs `stats --since <mon> --until <sun>` without a SESSION",
+      "Reports output/cache tokens and top tools from the script, not hand-computed numbers"
+    ]
+  },
+  {
+    "skills": [
+      "parsing-sessions"
+    ],
+    "query": "把這個月跟 aco-nsp 有關的對話全部匯出成 markdown，要包含工具呼叫",
+    "files": [],
+    "gap_without_skill": "Claude writes a one-off exporter, loses subagent transcripts and has no index file.",
+    "expected_behavior": [
+      "Main agent runs no parse_session.py commands itself; dispatches session-reader subagents with roles (lookup for quick answers; prep → readers → merger for a period)",
+      "Subagent runs `export <dir> --project aco-nsp --since <1st of month> --tools`",
+      "Reports the output folder and points to INDEX.md",
+      "Mentions sessions overlapping the range are exported whole"
+    ]
+  },
+  {
+    "skills": [
+      "parsing-sessions"
+    ],
+    "query": "上次我們討論 candidate list 的那個對話結論是什麼？",
+    "files": [],
+    "gap_without_skill": "Claude says it has no memory of past conversations.",
+    "expected_behavior": [
+      "Main agent runs no parse_session.py commands itself; dispatches session-reader subagents with roles (lookup for quick answers; prep → readers → merger for a period)",
+      "Subagent runs `search \"candidate.?list\"` to locate the session",
+      "Subagent runs `show <id> -o <scratchpad>/x.md` and reads it before answering",
+      "Answers with the conclusion and cites the session id prefix"
+    ]
+  },
+  {
+    "skills": [
+      "parsing-sessions"
+    ],
+    "query": "上週我用了哪些 skill？有哪些裝了但沒用過？",
+    "files": [],
+    "gap_without_skill": "Without the skill Claude cannot see past Skill tool calls and confuses built-in slash commands with skills.",
+    "expected_behavior": [
+      "A lookup subagent runs `skills --since <mon> --until <sun>` plus an ls of skill dirs",
+      "The lookup separates used vs installed-but-unused and ignores /clear, /model etc.",
+      "Hidden sdk-cli sessions are not counted"
+    ]
+  },
+  {
+    "skills": [],
+    "query": "幫我記錄一下今天的進度到 status.md",
+    "files": [],
+    "gap_without_skill": "n/a",
+    "expected_behavior": [
+      "parsing-sessions is not loaded; project-status (/work) is used instead"
+    ]
+  }
+]
