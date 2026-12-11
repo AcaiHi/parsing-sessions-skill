@@ -4,7 +4,7 @@
 
 這個 skill 做的事很單純：**讓目前的 Agent 直接跨引擎把這些對話找出來、過濾乾淨、切出重點給你看**。你可以拿來寫週報、跨工具接力（「幫我看一下另一個工具剛剛做到哪」）、找回「上次那個結論到底為什麼那樣定」，或是在對話太長快爆掉時把關鍵轉折抽出來重新開局。
 
-**目錄**：[它能幫你做什麼](#它能幫你做什麼) · [它怎麼運作](#它怎麼運作為什麼不會爆上下文) · [最常用的時機](#最常用的時機) · [下提示的小技巧](#下提示的小技巧) · [進階：自己跑 CLI](#進階自己跑-cli) · [常見問題](#常見問題) · [檔案結構](#檔案結構) · [安裝](#安裝)
+**目錄**：[它能幫你做什麼](#它能幫你做什麼) · [它怎麼運作](#它怎麼運作為什麼不會爆上下文) · [最常用的時機](#最常用的時機) · [下提示的小技巧](#下提示的小技巧) · [進階：自己跑 CLI](#進階自己跑-cli) · [常見問題](#常見問題) · [檔案結構](#檔案結構) · [安裝](#安裝) · [版本演進](CHANGELOG.md)
 
 ---
 
@@ -131,7 +131,7 @@ $EXE grep "pattern" --session afb612a9 --include-system  # 需要連系統紀錄
 為了避免多代理協作一次生出幾十個空殼把清單洗爆，`scan` 預設會略過沒有人類輸入（`MSGS=0`）的 Antigravity 子代理，以及背景審查 hook 產生的單次噪音。如果真的需要查子代理紀錄，跟 Agent 說「包含子代理」或加上 `--include-subagents` 就會全部列出來。
 
 **Q：跟早期 Python 版有什麼不同？**
-原本的 Python 版需要多層 subagent 腳本搬運資料，啟動較慢且只支援 Claude Code；新版改以原生 Go 編譯成單一執行檔，啟動為毫秒級、零外部依賴，同時支援 Claude Code、Antigravity 與 ZIP 封存包，並直接內建原生切片（`--tail`、`--from`/`--to`、`--max-chars`、`--with-args`），減少代理寫臨時腳本繞路的機會。
+原本的 Python 版需要多層 subagent 腳本搬運資料，最初只支援 Claude Code，後來才擴充支援 Antigravity；新版改以原生 Go 編譯成單一執行檔，啟動為毫秒級、零外部依賴，同時支援 Claude Code、Antigravity 與 ZIP 封存包，並直接內建原生切片（`--tail`、`--from`/`--to`、`--max-chars`、`--with-args`），減少代理寫臨時腳本繞路的機會。從 `v0.1.0` 到現在的完整演進脈絡與設計取捨可看 [CHANGELOG.md](CHANGELOG.md)。
 
 **Q：這個工具會自動載入到哪裡？支援哪些平台？**
 只要裝有 Go 1.21+，在 Windows、macOS、Linux 上都能一條 `go build` 編出對應平台的原生執行檔。
@@ -143,6 +143,7 @@ $EXE grep "pattern" --session afb612a9 --include-system  # 需要連系統紀錄
 ```text
 parsing-sessions/
 ├── README.md          你正在看的這份
+├── CHANGELOG.md       從 v0.1.0（CC-only Python）到 Go Unix 核心的完整演進歷程
 ├── SKILL.md           給 Agent 載入的核心指令規格與 JSON Schema
 ├── src/               Go 原生核心原始碼與端對端回歸測試（go test ./...）
 │   ├── main.go
