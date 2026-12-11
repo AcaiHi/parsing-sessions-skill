@@ -1,2 +1,5 @@
+bin/
+*.exe
+*.bak
 __pycache__/
 *.pyc

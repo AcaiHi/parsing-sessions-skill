@@ -1,0 +1,134 @@
+[
+  {
+    "id": "EV-01",
+    "hypothesis_id": "H1",
+    "change_type": "fix",
+    "eval_method": "regression",
+    "target": "src/main.go, src/engines/{claude,antigravity,zip,helpers}.go",
+    "scenario": "Run `grep <keyword> --session <SID>` and `grep <keyword> --zip <archive>` with flags after the positional pattern, plus `-i`, system-noise filtering, and centered UTF-8 snippets.",
+    "edge_case": true,
+    "assertions": [
+      "Flags after PATTERN (`--session`, `--zip`, `--since`, `--limit`, `-i`) are parsed instead of silently ignored",
+      "System noise lines (`skill_listing`, `api-request-blob`, `queue-operation`) are excluded by default and restored with `--include-system`",
+      "Every snippet centers around the matched keyword and remains valid UTF-8",
+      "Session IDs are normalized to 8-char prefixes"
+    ],
+    "baseline_result": {
+      "status": "fail",
+      "steps": 3,
+      "notes": "Red test failed: `grep <kw> --session aaaa1111` returned 23 hits across 20 sessions including system noise, and fresh-context baseline runner got 389 hits across 4 wrong sessions (0/136 snippets showed keyword even when flag was moved before pattern)."
+    },
+    "candidate_result": {
+      "status": "pass",
+      "steps": 1,
+      "notes": "TestH1_GrepFlagsNoiseAndCenteredSnippet and TestEdgeProbes passed; fresh-context candidate runner isolated the single 8-char session in 1 command with centered valid-UTF8 snippets and noise filtered."
+    },
+    "verdict": "ship",
+    "rationale": "Eliminates a P0 silent data bug and turns multi-step raw-file fallbacks into a single accurate CLI call."
+  },
+  {
+    "id": "EV-02",
+    "hypothesis_id": "H2",
+    "change_type": "fix",
+    "eval_method": "regression",
+    "target": "src/main.go, src/engines/{claude,antigravity,zip,helpers}.go",
+    "scenario": "Scan cross-day active sessions, Antigravity MSGS=0 subagent shells, Chinese titles > 60 bytes, quoted Antigravity tool paths, and Claude system-reminder injections.",
+    "edge_case": true,
+    "assertions": [
+      "Merged scan results sort by last active time (`end`) instead of `start`",
+      "Antigravity `message_count == 0` subagent shells are hidden by default and shown with `--include-subagents`",
+      "Titles are single-line and valid UTF-8 across Claude, Antigravity, and Zip engines",
+      "Antigravity file paths strip nested JSON quotes and double slashes",
+      "CleanUserPrompt filters `<system-reminder>`, `<agent-message`, and `<cross-session-message`"
+    ],
+    "baseline_result": {
+      "status": "fail",
+      "steps": 3,
+      "notes": "Red test failed: MSGS=0 subagent ranked first over recently active long session, quoted paths appeared in dump --tools-only, and real-world 14d scan contained 385 MSGS=0 shells."
+    },
+    "candidate_result": {
+      "status": "pass",
+      "steps": 1,
+      "notes": "TestH2_ScanSortingUTF8CleaningAndSubagents passed; fresh-context candidate returned active long-running sessions first and excluded all 385 MSGS=0 shells automatically."
+    },
+    "verdict": "ship",
+    "rationale": "Fixes silent truncation, broken UTF-8, dirty paths, and subagent flooding with full backward compatibility."
+  },
+  {
+    "id": "EV-03",
+    "hypothesis_id": "H3",
+    "change_type": "extract",
+    "eval_method": "ab_comparison",
+    "target": "src/main.go, src/model/session.go, src/engines/*",
+    "scenario": "Filter 14d Antigravity sessions without hitting default 20-item cap, slice last N turns or index range `[from, to]` with max-chars, and inspect tool arguments.",
+    "edge_case": true,
+    "assertions": [
+      "`scan --since <window>` without explicit `--limit` returns all sessions in window while explicit `--limit N` is honored",
+      "`scan --engine` and `--project` filter accurately",
+      "`dump --tail N`, `--from A --to B`, `--max-chars M`, and `--with-args` work in any flag order without piping to Python or tail"
+    ],
+    "baseline_result": {
+      "status": "fail",
+      "steps": 5,
+      "notes": "Baseline fresh runner hit default 20-item cap on `scan --since 14d`, had to inspect `--help`, rerun with `--limit 0`, filter in PowerShell, and dump full transcript to slice last 3 turns."
+    },
+    "candidate_result": {
+      "status": "pass",
+      "steps": 2,
+      "notes": "TestH3_NativeFiltersSlicingAndToolArgs passed; fresh candidate runner completed both 14d Antigravity listing and last-3-turn extraction in 1 command each with zero retries."
+    },
+    "verdict": "ship",
+    "rationale": "Replaces the top repetitive Python/shell workarounds observed in 76/106 historical sessions while keeping the 3-primitive Unix core."
+  },
+  {
+    "id": "EV-04",
+    "hypothesis_id": "H4",
+    "change_type": "guard",
+    "eval_method": "baseline_vs_treatment",
+    "target": "SKILL.md, README.md, examples/*.md",
+    "scenario": "Fresh flash-tier agent with zero prior conversation context reads SKILL.md and executes 3 natural read-only queries (14d Antigravity list, single-session grep, last 3 user turns).",
+    "edge_case": false,
+    "assertions": [
+      "Agent invokes the binary using full path without failing on relative `bin/parse-session.exe`",
+      "Agent uses true JSON field names (`id`, `message_count`, `title`) without guessing wrong keys",
+      "All 3 queries succeed with zero failed commands and fewer total commands than baseline"
+    ],
+    "baseline_result": {
+      "status": "fail",
+      "steps": 8,
+      "notes": "Baseline flash runner ran 8 commands: command #1 failed (exit code 1 on relative `bin/parse-session.exe`), command #3 was truncated to 20 items, command #6 ignored `--session` and leaked 4 other sessions."
+    },
+    "candidate_result": {
+      "status": "pass",
+      "steps": 3,
+      "notes": "Candidate flash runner ran 3 commands total (all exit code 0, zero retries, zero errors) and returned accurate results for all 3 queries."
+    },
+    "verdict": "ship",
+    "rationale": "Commands reduced from 8 to 3 (-62.5%) with zero failures on a fresh lighter-tier model."
+  },
+  {
+    "id": "EV-05",
+    "hypothesis_id": "H5",
+    "change_type": "prune",
+    "eval_method": "ablation",
+    "target": "scripts/, reference/, agents/session-reader.md, evals/evals.json, bin/*.bak",
+    "scenario": "Remove legacy Python scripts, broken reference links, dead session-reader agent config, and backup binaries; replace evals.json with Go core scenarios.",
+    "edge_case": false,
+    "assertions": [
+      "Fresh-context agent completes all core queries cleanly without any legacy Python files or agents/session-reader.md",
+      "`go test -v ./...` builds and passes all regression and edge tests"
+    ],
+    "baseline_result": {
+      "status": "fail",
+      "steps": 0,
+      "notes": "Legacy files referenced non-existent `reference/roles.md` and removed Python subcommands (`list`, `stats`, `export`, `skills`)."
+    },
+    "candidate_result": {
+      "status": "pass",
+      "steps": 0,
+      "notes": "After removal, fresh candidate eval passed 3/3 queries in 3 commands and Go test suite passed 100%."
+    },
+    "verdict": "ship",
+    "rationale": "Removes dead links and stale Python artifacts with zero regression."
+  }
+]

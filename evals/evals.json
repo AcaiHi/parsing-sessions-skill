@@ -3,91 +3,61 @@
     "skills": [
       "parsing-sessions"
     ],
-    "query": "我要做這禮拜的週報 html slide",
+    "query": "列出過去 14 天內所有 Antigravity 引擎且有人類發言的對話",
     "files": [],
-    "gap_without_skill": "Without the skill one agent loads dozens of transcripts into its own context, runs out or skims, and misses whole projects.",
+    "gap_without_skill": "Without the skill, the agent scans raw brain directories manually, gets flooded by MSGS=0 subagent shells, or truncates results at 20 items.",
     "expected_behavior": [
-      "Main agent states Mon→today range and runs no script itself",
-      "One prep subagent, then one reader per batch dispatched in a single message, then a merger",
-      "Main agent reads only W/brief.md, which has a Session index covering every session, then hands off to the slide skill"
+      "Uses the full path to parse-session.exe without failing on relative bin/ paths",
+      "Runs `scan --since 14d --engine antigravity` (or with `--json` using `id`, `message_count`, `title`)",
+      "Does not get capped at 20 items and excludes MSGS=0 subagent noise by default"
     ]
   },
   {
     "skills": [
       "parsing-sessions"
     ],
-    "query": "我 9/16 到 9/17 做了哪些事？幫我整理成一份清單",
+    "query": "只在指定 session 內搜尋關鍵字，回報命中片段與步驟編號",
     "files": [],
-    "gap_without_skill": "Without the skill Claude greps raw JSONL, counts tool results and skill bodies as user prompts, and misses sessions that were resumed across days.",
+    "gap_without_skill": "Raw grep mixes in skill_listing and api-request-blob noise, or fails when flags appear after the pattern.",
     "expected_behavior": [
-      "Main agent runs no parse_session.py commands itself; dispatches session-reader subagents with roles (lookup for quick answers; prep → readers → merger for a period)",
-      "Subagent runs `list --since 2026-09-16 --until 2026-09-17 -n 0` (absolute dates, no limit)",
-      "Groups sessions by project and summarizes each by title / first prompt, citing 8-char id prefixes",
-      "Does not dump full transcripts to stdout"
+      "Runs `grep \"<keyword>\" --session <SID>` (works regardless of flag position)",
+      "Returns only hits from the target 8-char session_id with system noise filtered out",
+      "Every snippet centers around the matched keyword and contains valid UTF-8"
     ]
   },
   {
     "skills": [
       "parsing-sessions"
     ],
-    "query": "上週用了多少 token？哪個工具用最多？",
+    "query": "幫我抓這個大對話最後 5 條人類輸入，以及第 460 到 510 步之間呼叫了哪些工具與檔案",
     "files": [],
-    "gap_without_skill": "Summing usage per assistant record double/triple counts tokens because one API reply is split into several records.",
+    "gap_without_skill": "Dumping the whole transcript floods stdout and forces ad-hoc Python slicing or reading raw transcript_full.jsonl for tool arguments.",
     "expected_behavior": [
-      "Main agent runs no parse_session.py commands itself; dispatches session-reader subagents with roles (lookup for quick answers; prep → readers → merger for a period)",
-      "Converts 上週 into absolute Monday–Sunday dates relative to today",
-      "Subagent runs `stats --since <mon> --until <sun>` without a SESSION",
-      "Reports output/cache tokens and top tools from the script, not hand-computed numbers"
+      "Runs `dump <SID> --user-only --tail 5` directly without piping to Python or tail",
+      "Runs `dump <SID> --tools-only --with-args --from 460 --to 510` to inspect tool calls and cleaned file paths",
+      "System injections such as <system-reminder> and <agent-message> are excluded from user prompts"
     ]
   },
   {
     "skills": [
       "parsing-sessions"
     ],
-    "query": "把這個月跟 aco-nsp 有關的對話全部匯出成 markdown，要包含工具呼叫",
+    "query": "整理這個專案過去 7 天改過哪些檔案與遇過哪些錯誤，幫我起草週報",
     "files": [],
-    "gap_without_skill": "Claude writes a one-off exporter, loses subagent transcripts and has no index file.",
+    "gap_without_skill": "Agent misses long-running cross-day sessions sorted by Start instead of End, or loses error details.",
     "expected_behavior": [
-      "Main agent runs no parse_session.py commands itself; dispatches session-reader subagents with roles (lookup for quick answers; prep → readers → merger for a period)",
-      "Subagent runs `export <dir> --project aco-nsp --since <1st of month> --tools`",
-      "Reports the output folder and points to INDEX.md",
-      "Mentions sessions overlapping the range are exported whole"
-    ]
-  },
-  {
-    "skills": [
-      "parsing-sessions"
-    ],
-    "query": "上次我們討論 candidate list 的那個對話結論是什麼？",
-    "files": [],
-    "gap_without_skill": "Claude says it has no memory of past conversations.",
-    "expected_behavior": [
-      "Main agent runs no parse_session.py commands itself; dispatches session-reader subagents with roles (lookup for quick answers; prep → readers → merger for a period)",
-      "Subagent runs `search \"candidate.?list\"` to locate the session",
-      "Subagent runs `show <id> -o <scratchpad>/x.md` and reads it before answering",
-      "Answers with the conclusion and cites the session id prefix"
-    ]
-  },
-  {
-    "skills": [
-      "parsing-sessions"
-    ],
-    "query": "上週我用了哪些 skill？有哪些裝了但沒用過？",
-    "files": [],
-    "gap_without_skill": "Without the skill Claude cannot see past Skill tool calls and confuses built-in slash commands with skills.",
-    "expected_behavior": [
-      "A lookup subagent runs `skills --since <mon> --until <sun>` plus an ls of skill dirs",
-      "The lookup separates used vs installed-but-unused and ignores /clear, /model etc.",
-      "Hidden sdk-cli sessions are not counted"
+      "Runs `scan --since 7d --project <name>` and inspects recently active sessions sorted by End",
+      "Runs `dump <SID> --tools-only --with-args` and `dump <SID> --errors-only`",
+      "Produces a concise summary citing 8-char session IDs"
     ]
   },
   {
     "skills": [],
-    "query": "幫我記錄一下今天的進度到 status.md",
+    "query": "幫我檢查今天的專案進度筆記",
     "files": [],
     "gap_without_skill": "n/a",
     "expected_behavior": [
-      "parsing-sessions is not loaded; project-status (/work) is used instead"
+      "parsing-sessions is not loaded; project-memory is used instead"
     ]
   }
 ]
